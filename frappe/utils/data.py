@@ -2889,20 +2889,22 @@ def format_timedelta(o: datetime.timedelta | str) -> str:
 	# MariaDB allows a wide range - https://mariadb.com/kb/en/time/
 	# but Frappe doesn't - I think via babel : only allows 0..23 range for hour
 	if isinstance(o, datetime.timedelta):
-		total_seconds = o.total_seconds()
+		sign = "-" if o < datetime.timedelta(0) else ""
+		abs_td = abs(o)
+		total_seconds = abs_td.days * 86400 + abs_td.seconds
+		microseconds = abs_td.microseconds
 	else:
 		total_seconds = cint(o)
+		sign = "-" if total_seconds < 0 else ""
+		total_seconds = abs(total_seconds)
+		microseconds = 0
+
 	hours, remainder = divmod(total_seconds, 3600)
 	minutes, seconds = divmod(remainder, 60)
-	rounded_seconds = round(seconds, 6)
-	int_seconds = int(seconds)
-
-	if rounded_seconds == int_seconds:
-		seconds = int_seconds
-	else:
-		seconds = rounded_seconds
-
-	return f"{int(hours):01}:{int(minutes):02}:{seconds:02}"
+	if microseconds:
+		fraction = f"{microseconds:06}".rstrip("0")
+		return f"{sign}{hours}:{minutes:02}:{seconds:02}.{fraction}"
+	return f"{sign}{hours}:{minutes:02}:{seconds:02}"
 
 
 def parse_timedelta(s: str) -> datetime.timedelta:
