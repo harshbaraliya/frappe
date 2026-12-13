@@ -859,6 +859,9 @@ def duration_to_seconds(duration: str) -> int:
 	example: convert '3h 34m 45s' to 12885 (value in seconds)
 	"""
 	validate_duration_format(duration)
+	negative = duration.startswith("-")
+	if negative:
+		duration = duration[1:]
 	value = 0
 	if "d" in duration:
 		val = duration.split("d")
@@ -880,11 +883,19 @@ def duration_to_seconds(duration: str) -> int:
 		secs = val[0]
 		value += cint(secs)
 
-	return value
+	return -value if negative else value
+
+
+def is_valid_duration(duration: str) -> bool:
+	if duration.startswith("-"):
+		duration = duration[1:]
+		if not duration or duration[0].isspace():
+			return False
+	return bool(DURATION_PATTERN.match(duration))
 
 
 def validate_duration_format(duration: str) -> None:
-	if not DURATION_PATTERN.match(duration):
+	if not is_valid_duration(duration):
 		frappe.throw(
 			frappe._("Value {0} must be in the valid duration format: d h m s").format(frappe.bold(duration))
 		)

@@ -17,7 +17,7 @@ from frappe.model import no_value_fields
 from frappe.utils import cint, cstr, duration_to_seconds, flt, update_progress_bar
 from frappe.utils.caching import request_cache
 from frappe.utils.csvutils import get_csv_content_from_google_sheets, read_csv_content
-from frappe.utils.data import escape_html
+from frappe.utils.data import escape_html, is_valid_duration
 from frappe.utils.html_utils import clean_html
 from frappe.utils.number_format import NumberFormat
 from frappe.utils.xlsxutils import (
@@ -31,7 +31,6 @@ UPDATE = "Update Existing Records"
 UPSERT = "Insert or Update Records"
 ACTION_INSERT = "Insert"
 ACTION_UPDATE = "Update"
-DURATION_PATTERN = re.compile(r"^(?:(\d+d)?((^|\s)\d+h)?((^|\s)\d+m)?((^|\s)\d+s)?)$")
 
 
 def _get_fixed_csv_delimiter(custom_delimiters, delimiter_options) -> str | None:
@@ -1681,7 +1680,7 @@ class Row:
 				)
 				return
 		elif df.fieldtype == "Duration":
-			if not DURATION_PATTERN.match(value):
+			if not is_valid_duration(value):
 				self.warnings.append(
 					{
 						"row": self.row_number,

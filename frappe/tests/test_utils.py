@@ -1402,8 +1402,22 @@ class TestDateUtils(IntegrationTestCase):
 	def test_duration_to_sec(self):
 		self.assertEqual(duration_to_seconds("3h 34m 45s"), 12885)
 		self.assertEqual(duration_to_seconds("1h"), 3600)
+		self.assertEqual(duration_to_seconds("1h 30m"), 5400)
 		self.assertEqual(duration_to_seconds("110m"), 110 * 60)
-		self.assertEqual(duration_to_seconds("110m"), 110 * 60)
+		self.assertEqual(duration_to_seconds(""), 0)
+
+		# Negative durations
+		self.assertEqual(duration_to_seconds("-1h 30m"), -5400)
+		self.assertEqual(duration_to_seconds("-3h 34m 45s"), -12885)
+		self.assertEqual(duration_to_seconds("-1m 30s"), -90)
+		self.assertEqual(duration_to_seconds("-1s"), -1)
+		self.assertEqual(duration_to_seconds("-1d"), -86400)
+		self.assertEqual(duration_to_seconds("-1d 1h 1m 1s"), -90061)
+		self.assertEqual(duration_to_seconds("-25h 1m 1s"), -90061)
+
+		for invalid in ("--1h", "1h -30m", "-1h -30m", "-", "abc", "1h 2h", "30m 1h"):
+			with self.assertRaises(frappe.ValidationError):
+				duration_to_seconds(invalid)
 
 	def test_format_duration(self):
 		# Basic positive durations

@@ -168,6 +168,51 @@ class TestImporter(IntegrationTestCase):
 		self.assertEqual(doc3.another_number, 5)
 		self.assertEqual(format_duration(doc3.duration), "5d 5h 45m")
 
+	def test_negative_duration_export_and_import(self):
+		from frappe.core.doctype.data_import.exporter import Exporter
+
+		title = "Negative Duration Round Trip"
+		self.addCleanup(_delete_doctype_records, doctype_name, [title])
+		doc = frappe.get_doc(doctype=doctype_name, title=title, duration=-5400).insert()
+
+		exporter = Exporter(
+			doctype_name,
+			export_fields={doctype_name: ["name", "title", "duration"]},
+			export_data=True,
+			export_filters=[[doctype_name, "name", "=", doc.name]],
+			file_type="CSV",
+		)
+		exporter.build_response()
+		csv_content = frappe.response["result"]
+
+		frappe.delete_doc(doctype_name, doc.name, force=1)
+
+		file_doc = frappe.get_doc(
+			doctype="File",
+			file_name="negative_duration_round_trip.csv",
+			content=csv_content,
+			is_private=1,
+		).insert(ignore_permissions=True)
+		_register_file_cleanup(self, file_doc)
+
+		data_import = frappe.get_doc(
+			doctype="Data Import",
+			reference_doctype=doctype_name,
+			import_type=INSERT,
+			import_file=file_doc.file_url,
+		).insert(ignore_permissions=True)
+		_register_data_import_cleanup(self, data_import)
+
+		importer = Importer(doctype_name, data_import=data_import)
+		self.assertEqual(importer.import_file.get_all_warnings(), [])
+		importer.import_data()
+		data_import.reload()
+		self.assertEqual(data_import.status, "Success")
+
+		imported_doc = frappe.get_doc(doctype_name, title)
+		self.assertEqual(imported_doc.duration, -5400)
+		self.assertEqual(format_duration(imported_doc.duration), "-1h 30m")
+
 	def test_skip_rows_during_import(self):
 		self.addCleanup(_delete_doctype_records, doctype_name, ("Test 2", "Test 3"))
 		for name in ("Test", "Test 2", "Test 3"):
